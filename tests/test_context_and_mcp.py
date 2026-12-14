@@ -56,3 +56,12 @@ def test_summarize_tool_result_formats_known_payloads():
     assert _summarize_tool_result('{"count": 3, "products": []}') == "Found 3 matching product(s)."
     assert _summarize_tool_result('{"items": [], "item_count": 2, "subtotal": 99.5}') == "Cart has 2 item(s) ($99.50)."
     assert _summarize_tool_result('{"error": "Out of stock"}') == "Error: Out of stock"
+
+
+def test_mcp_bridge_resolves_vercel_service_binding(monkeypatch):
+    monkeypatch.setenv("MCP_SERVICE_URL", "https://mcp-internal.vercel.app")
+    bridge = MCPClientBridge()
+    assert bridge.server_url == "https://mcp-internal.vercel.app/sse"
+
+    monkeypatch.setenv("MCP_SERVICE_URL", "http://127.0.0.1:8001/sse")
+    assert bridge.server_url == "http://127.0.0.1:8001/sse"

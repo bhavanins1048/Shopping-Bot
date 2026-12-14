@@ -1,7 +1,9 @@
 import copy
 import json
 import logging
+import os
 from typing import Any
+from urllib.parse import urljoin
 
 from mcp import ClientSession
 from mcp.client.sse import sse_client
@@ -11,13 +13,35 @@ from backend.app.config import settings
 logger = logging.getLogger(__name__)
 
 
+def _normalize_mcp_sse_url(url: str) -> str:
+    """Ensure a base MCP service URL includes the /sse endpoint path."""
+    cleaned = url.strip()
+    if cleaned.rstrip("/").endswith("/sse"):
+        return cleaned
+    return urljoin(cleaned.rstrip("/") + "/", "sse")
+
+
 class MCPClientBridge:
     """Bridges MCP server tools to OpenAI-compatible tool schemas and executes them."""
 
     def __init__(self, server_url: str | None = None) -> None:
-        self.server_url = server_url or settings.MCP_SERVER_URL
+        self._explicit_server_url = (
+            _normalize_mcp_sse_url(server_url) if server_url else None
+        )
         self._cached_tools: list[dict[str, Any]] = []
         self._tool_requires_user_id: set[str] = set()
+
+    @property
+    def server_url(self) -> str:
+        """Resolve the MCP SSE URL at runtime from Vercel bindings or fallback config."""
+        if self._explicit_server_url:
+            return self._explicit_server_url
+        bound_url = os.getenv("MCP_SERVICE_URL") or settings.MCP_SERVICE_URL
+        if bound_url:
+            return _normalize_mcp_sse_url(bound_url)
+        return _normalize_mcp_sse_url(
+            os.getenv("MCP_SERVER_URL") or settings.MCP_SERVER_URL
+        )
 
     def _convert_mcp_tool_to_openai(self, tool: Any) -> dict[str, Any]:
         """Convert an MCP Tool definition to OpenAI function-calling schema.

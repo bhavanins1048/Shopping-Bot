@@ -11,6 +11,7 @@ class Settings(BaseSettings):
 
     DATABASE_URL: str = "postgresql+asyncpg://postgres:postgres@postgres:5432/shopping_bot"
     MCP_SERVER_URL: str = "http://mcp-server:8001/sse"
+    MCP_SERVICE_URL: str = ""
 
     MAX_HISTORY_MESSAGES: int = 12
     MAX_CONTEXT_TOKENS: int = 6000

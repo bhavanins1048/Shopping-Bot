@@ -1,9 +1,15 @@
 import asyncio
 import json
 import os
+import sys
 import uuid
 from decimal import Decimal
+from pathlib import Path
 from typing import Any, Optional
+
+_REPO_ROOT = str(Path(__file__).resolve().parents[1])
+if _REPO_ROOT not in sys.path:
+    sys.path.insert(0, _REPO_ROOT)
 
 from mcp.server.fastmcp import FastMCP
 from sqlalchemy import or_, select
@@ -502,6 +508,9 @@ async def cancel_order(
 async def _bootstrap_db() -> None:
     await seed_database()
     await engine.dispose()
+
+
+app = mcp.sse_app()
 
 
 if __name__ == "__main__":
